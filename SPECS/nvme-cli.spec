@@ -3,13 +3,19 @@
 
 Name:           nvme-cli
 Version:        1.6
-Release:        2%{?dist}
+Release:        4%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
 URL:            https://github.com/linux-nvme/nvme-cli
 #Source0:        https://github.com/linux-nvme/%{name}/archive/%{commit0}.tar.gz
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
+
+Patch0:         nvme-cli-refactor-plugins-file-dir-patch
+Patch1:         nvme-cli-add-netapp-ontapdev-command-patch 
+Patch2:         nvme-cli-add-netapp-ontapdev-man-page-patch
+Patch3:         nvme-cli-fix-typo-rem-dup-are-patch
+Patch4:         nvme-cli-fix-cflags-param-patch
 
 BuildRequires:	libuuid-devel
 BuildRequires:	gcc
@@ -20,10 +26,15 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %prep
 #%setup -qn %{name}-%{commit0}
 %setup
+%patch0 -p1
+%patch1 -p1
+%patch2 -p1
+%patch3 -p1
+%patch4 -p1
 
 
 %build
-make PREFIX=/usr CFLAGS="%{optflags} -std=c99" LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
+make PREFIX=/usr CFLAGS="%{optflags} -std=c99 -I." LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
 
 
 %install
