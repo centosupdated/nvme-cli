@@ -2,8 +2,8 @@
 #%global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.6
-Release:        4%{?dist}
+Version:        1.8.1
+Release:        3%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -11,12 +11,10 @@ URL:            https://github.com/linux-nvme/nvme-cli
 #Source0:        https://github.com/linux-nvme/%{name}/archive/%{commit0}.tar.gz
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
-Patch0:         0001-nvme-discover-Retry-discovery-log-if-the-generation-.patch
-Patch1:         0002-nvme-ioctl-retrieve-log-pages-in-4k-chunks.patch
-Patch2:         0003-nvme-discover-Re-check-generation-counter-after-log-.patch
-Patch3:         0004-nvme-cli-report-subsystem-reset-not-supported-by-con.patch
-Patch4:         0005-nvme-list-fix-nvme-list-output-if-identify-failed-on.patch
-Patch5:         0006-nvme-rem-first-perror-on-subsystem-reset-failure-.patch
+Patch0:         nvme-cli-fix-typo-removing-dup-are-patch
+Patch1:         nvme-cli-regen-docs-patch
+Patch2:         nvme-ioctl-fix-double-free-in-a-loop-of-get-property-patch 
+Patch3:         nvme-ioctl-fix-wrong-ret-case-of-get-prop-patch
 
 BuildRequires:	libuuid-devel
 BuildRequires:	gcc
@@ -31,15 +29,17 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
-%patch4 -p1
-%patch5 -p1
 
 %build
-make PREFIX=/usr CFLAGS="%{optflags} -std=c99" LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
+# NB: the -I. part works around a bug fixed up stream by commit 254bcd6b2343
+# ("Fix CFLAGS parameter").  Rather than patching the fix in, I just added
+# an extra -I.  In the next release, we should be able to drop this hack.
+make PREFIX=/usr CFLAGS="%{optflags} -std=c99 -I." LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
 
 
 %install
 %make_install PREFIX=/usr
+mkdir -p %{buildroot}%{_sysconfdir}/nvme
 
 
 %files
@@ -47,7 +47,9 @@ make PREFIX=/usr CFLAGS="%{optflags} -std=c99" LDFLAGS="%{__global_ldflags}" %{?
 %doc README.md
 %{_sbindir}/nvme
 %{_mandir}/man1/nvme*.gz
-%{_datadir}/bash_completion.d/nvme
+%{_datadir}/bash-completion/completions/nvme
+%{_datadir}/zsh/site-functions/_nvme
+%dir %{_sysconfdir}/nvme
 
 %clean
 rm -rf $RPM_BUILD_ROOT
@@ -74,6 +76,23 @@ if [ -d /etc/nvme ]; then
 fi
 
 %changelog
+* Tue May 08 2019 dmilburn@redhat.com - 1.8.1-3
+- Fix show_regs over RDMA with get_prop fix.
+
+* Mon Apr 29 2019 dmilburn@redhat.com - 1.8.1-2
+- Fix show_regs with upstream ioctl fix.
+
+* Mon Apr 15 2019 luto@kernel.org - 1.8.1-1
+- Update to 1.8.1-1.
+- Remove a build hack.
+
+* Sun Feb 24 2019 luto@kernel.org - 1.7-2
+- Create /etc/nvme
+
+* Sun Feb 24 2019 luto@kernel.org - 1.7-1
+- Bump to 1.7
+- Clean up some trivial rpmlint complaints
+
 * Tue Oct 16 2018 dmilburn@redhat.com - 1.6-2
 - Pull in upstream fixes
 
