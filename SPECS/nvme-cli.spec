@@ -2,8 +2,8 @@
 #%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.9
-Release:        5%{?dist}
+Version:        1.10.1
+Release:        1%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -11,15 +11,12 @@ URL:            https://github.com/linux-nvme/nvme-cli
 #Source0:        https://github.com/linux-nvme/%%{name}/archive/%%{commit0}.tar.gz
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
-Patch0:         nvmf-autoconnect-fix-abls-path-systemctl-patch
-Patch1:         systemd-fix-echo-call-with-absolute-path-patch
-Patch2:         nvme-cli-check-sysfs-interface-before-nvme-disc-patch
-Patch3:         nvmf-autoconnect-add-udev-rules-to-set-iopolicy-netapp-patch
-Patch4:         fix-systemd-service-script-use-connect-args-patch
+Patch0:         nvme-cli-memblaze-change-mode-patch
+Patch1:         nvme-cli-add-addl-smart-log-crit-warn-decoding-patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
-BuildRequires:  systemd
+BuildRequires:  systemd-devel
 
 %description
 nvme-cli provides NVM-Express user space tooling for Linux.
@@ -29,9 +26,7 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %setup -q
 %patch0 -p1
 %patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1
+
 
 %build
 
@@ -47,8 +42,8 @@ mkdir -p %{buildroot}%{_sysconfdir}/nvme
 
 # hostid and hostnqn are supposed to be unique per machine.  We obviously
 # can't package them.
-# rm -f %{buildroot}%{_sysconfdir}/nvme/hostid
-# rm -f %{buildroot}%{_sysconfdir}/nvme/hostnqn
+#rm -f %{buildroot}%{_sysconfdir}/nvme/hostid
+#rm -f %{buildroot}%{_sysconfdir}/nvme/hostnqn
 
 # Do not install the dracut rule yet.  See rhbz 1742764
 rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
@@ -70,26 +65,27 @@ rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 %{_unitdir}/nvmf-connect@.service
 %{_udevrulesdir}/70-nvmf-autoconnect.rules
 %{_udevrulesdir}/71-nvmf-iopolicy-netapp.rules
-
 # Do not install the dracut rule yet.  See rhbz 1742764
 # /usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 
+
 %post
 if [ $1 -eq 1 ]; then # 1 : This package is being installed for the first time
-	if [ ! -s %{_sysconfdir}/nvme/hostnqn ]; then
 		echo $(nvme gen-hostnqn) > %{_sysconfdir}/nvme/hostnqn
-        fi
-        if [ ! -s %{_sysconfdir}/nvme/hostid ]; then
                 uuidgen > %{_sysconfdir}/nvme/hostid
-        fi
 
 	# apply udev and systemd changes that we did
 	systemctl enable nvmefc-boot-connections
 	systemctl daemon-reload
 	udevadm control --reload-rules && udevadm trigger
 fi
-
 %changelog
+* Thu Mar 19 2020 luto@kernel.org - 1.10.1-1
+- Update to 1.10.1
+
+* Wed Jan 29 2020 Fedora Release Engineering <releng@fedoraproject.org> - 1.9-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_32_Mass_Rebuild
+
 * Wed Oct 02 2019 luto@kernel.org - 1.9-1
 - Update to 1.9
 - Certain fabric functionality may not work yet due to missing dracut
