@@ -1,45 +1,57 @@
-#%global commit0 bdbb4da0979fbdc079cf98410cdb31cf799e83b3
-#%global shortcommit0 %(c=%{commit0}; echo ${c:0:7})
+#%%global commit0 bdbb4da0979fbdc079cf98410cdb31cf799e83b3
+#%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.8.1
-Release:        3%{?dist}
+Version:        1.9
+Release:        5%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
 URL:            https://github.com/linux-nvme/nvme-cli
-#Source0:        https://github.com/linux-nvme/%{name}/archive/%{commit0}.tar.gz
+#Source0:        https://github.com/linux-nvme/%%{name}/archive/%%{commit0}.tar.gz
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
-Patch0:         nvme-cli-fix-typo-removing-dup-are-patch
-Patch1:         nvme-cli-regen-docs-patch
-Patch2:         nvme-ioctl-fix-double-free-in-a-loop-of-get-property-patch 
-Patch3:         nvme-ioctl-fix-wrong-ret-case-of-get-prop-patch
+Patch0:         nvmf-autoconnect-fix-abls-path-systemctl-patch
+Patch1:         systemd-fix-echo-call-with-absolute-path-patch
+Patch2:         nvme-cli-check-sysfs-interface-before-nvme-disc-patch
+Patch3:         nvmf-autoconnect-add-udev-rules-to-set-iopolicy-netapp-patch
+Patch4:         fix-systemd-service-script-use-connect-args-patch
 
-BuildRequires:	libuuid-devel
-BuildRequires:	gcc
+BuildRequires:  libuuid-devel
+BuildRequires:  gcc
+BuildRequires:  systemd
 
 %description
 nvme-cli provides NVM-Express user space tooling for Linux.
 
 %prep
-#%setup -qn %{name}-%{commit0}
-%setup
+#%%setup -qn %%{name}-%%{commit0}
+%setup -q
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
 
 %build
-# NB: the -I. part works around a bug fixed up stream by commit 254bcd6b2343
-# ("Fix CFLAGS parameter").  Rather than patching the fix in, I just added
-# an extra -I.  In the next release, we should be able to drop this hack.
-make PREFIX=/usr CFLAGS="%{optflags} -std=c99 -I." LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
+
+# CFLAGS on the command line breaks the build.  It works okay as an
+# environment variable, though.  See:
+# https://github.com/linux-nvme/nvme-cli/pull/480
+CFLAGS="%{optflags}" make PREFIX=/usr LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
 
 
 %install
-%make_install PREFIX=/usr
+%make_install PREFIX=/usr UDEVDIR="%{_udevrulesdir}/.." SYSTEMDDIR="%{_unitdir}/.."
 mkdir -p %{buildroot}%{_sysconfdir}/nvme
+
+# hostid and hostnqn are supposed to be unique per machine.  We obviously
+# can't package them.
+# rm -f %{buildroot}%{_sysconfdir}/nvme/hostid
+# rm -f %{buildroot}%{_sysconfdir}/nvme/hostnqn
+
+# Do not install the dracut rule yet.  See rhbz 1742764
+rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 
 
 %files
@@ -50,37 +62,41 @@ mkdir -p %{buildroot}%{_sysconfdir}/nvme
 %{_datadir}/bash-completion/completions/nvme
 %{_datadir}/zsh/site-functions/_nvme
 %dir %{_sysconfdir}/nvme
+%{_sysconfdir}/nvme/hostnqn
+%{_sysconfdir}/nvme/hostid
+%{_sysconfdir}/nvme/discovery.conf
+%{_unitdir}/nvmefc-boot-connections.service
+%{_unitdir}/nvmf-connect.target
+%{_unitdir}/nvmf-connect@.service
+%{_udevrulesdir}/70-nvmf-autoconnect.rules
+%{_udevrulesdir}/71-nvmf-iopolicy-netapp.rules
 
-%clean
-rm -rf $RPM_BUILD_ROOT
+# Do not install the dracut rule yet.  See rhbz 1742764
+# /usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 
 %post
-if [ $1 = 1 ]; then # 1 : This package is being installed for the first time
-	if [ ! -f /etc/nvme/hostnqn ]; then
-		install -D /dev/null /etc/nvme/hostnqn
-		echo $(nvme gen-hostnqn) > /etc/nvme/hostnqn
-		chmod 644 /etc/nvme/hostnqn
+if [ $1 -eq 1 ]; then # 1 : This package is being installed for the first time
+	if [ ! -s %{_sysconfdir}/nvme/hostnqn ]; then
+		echo $(nvme gen-hostnqn) > %{_sysconfdir}/nvme/hostnqn
         fi
-        if [ ! -f /etc/nvme/hostid ]; then
-                uuidgen > /etc/nvme/hostid
+        if [ ! -s %{_sysconfdir}/nvme/hostid ]; then
+                uuidgen > %{_sysconfdir}/nvme/hostid
         fi
-fi
 
-%preun
-if [ -d /etc/nvme ]; then
-	rm -f /etc/nvme/hostnqn
-	rm -f /etc/nvme/hostid
-	if [ ! -n "`ls -A /etc/nvme`" ]; then
-		rm -rf /etc/nvme
-	fi
+	# apply udev and systemd changes that we did
+	systemctl enable nvmefc-boot-connections
+	systemctl daemon-reload
+	udevadm control --reload-rules && udevadm trigger
 fi
 
 %changelog
-* Tue May 08 2019 dmilburn@redhat.com - 1.8.1-3
-- Fix show_regs over RDMA with get_prop fix.
+* Wed Oct 02 2019 luto@kernel.org - 1.9-1
+- Update to 1.9
+- Certain fabric functionality may not work yet due to missing dracut
+  support and missing hostid and hostnqn configuration.
 
-* Mon Apr 29 2019 dmilburn@redhat.com - 1.8.1-2
-- Fix show_regs with upstream ioctl fix.
+* Thu Jul 25 2019 Fedora Release Engineering <releng@fedoraproject.org> - 1.8.1-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_31_Mass_Rebuild
 
 * Mon Apr 15 2019 luto@kernel.org - 1.8.1-1
 - Update to 1.8.1-1.
@@ -93,8 +109,8 @@ fi
 - Bump to 1.7
 - Clean up some trivial rpmlint complaints
 
-* Tue Oct 16 2018 dmilburn@redhat.com - 1.6-2
-- Pull in upstream fixes
+* Fri Feb 01 2019 Fedora Release Engineering <releng@fedoraproject.org> - 1.6-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_30_Mass_Rebuild
 
 * Tue Jul 24 2018 luto@kernel.org - 1.6-1
 - Update to 1.6
