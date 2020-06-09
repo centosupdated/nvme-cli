@@ -3,7 +3,7 @@
 
 Name:           nvme-cli
 Version:        1.9
-Release:        5%{?dist}
+Release:        7%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -16,6 +16,7 @@ Patch1:         systemd-fix-echo-call-with-absolute-path-patch
 Patch2:         nvme-cli-check-sysfs-interface-before-nvme-disc-patch
 Patch3:         nvmf-autoconnect-add-udev-rules-to-set-iopolicy-netapp-patch
 Patch4:         fix-systemd-service-script-use-connect-args-patch
+Patch5:         nvme-cli-makefile-dont-install-host-params-patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -32,6 +33,7 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %patch2 -p1
 %patch3 -p1
 %patch4 -p1
+%patch5 -p1
 
 %build
 
@@ -62,9 +64,6 @@ rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 %{_datadir}/bash-completion/completions/nvme
 %{_datadir}/zsh/site-functions/_nvme
 %dir %{_sysconfdir}/nvme
-%{_sysconfdir}/nvme/hostnqn
-%{_sysconfdir}/nvme/hostid
-%{_sysconfdir}/nvme/discovery.conf
 %{_unitdir}/nvmefc-boot-connections.service
 %{_unitdir}/nvmf-connect.target
 %{_unitdir}/nvmf-connect@.service
@@ -75,13 +74,13 @@ rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 # /usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 
 %post
-if [ $1 -eq 1 ]; then # 1 : This package is being installed for the first time
-	if [ ! -s %{_sysconfdir}/nvme/hostnqn ]; then
+if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
+    if [ ! -s %{_sysconfdir}/nvme/hostnqn ]; then
 		echo $(nvme gen-hostnqn) > %{_sysconfdir}/nvme/hostnqn
-        fi
-        if [ ! -s %{_sysconfdir}/nvme/hostid ]; then
+    fi
+    if [ ! -s %{_sysconfdir}/nvme/hostid ]; then
                 uuidgen > %{_sysconfdir}/nvme/hostid
-        fi
+    fi
 
 	# apply udev and systemd changes that we did
 	systemctl enable nvmefc-boot-connections
