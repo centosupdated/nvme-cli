@@ -2,7 +2,7 @@
 #%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.10.1
+Version:        1.12
 Release:        2%{?dist}
 Summary:        NVMe management command line interface
 
@@ -11,10 +11,7 @@ URL:            https://github.com/linux-nvme/nvme-cli
 #Source0:        https://github.com/linux-nvme/%%{name}/archive/%%{commit0}.tar.gz
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
-Patch0:         nvme-cli-memblaze-change-mode-patch
-Patch1:         nvme-cli-add-addl-smart-log-crit-warn-decoding-patch
-Patch2:         nvme-cli-makefile-dont-install-host-params-patch
-Patch3:         nvme-print-nvme-list-json-fix-patch
+Patch0:         nvme-cli-makefile-dont-install-host-params-patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -27,9 +24,7 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 #%%setup -qn %%{name}-%%{commit0}
 %setup -q
 %patch0 -p1
-%patch1 -p1
-%patch2 -p1
-%patch3 -p1
+
 
 %build
 
@@ -61,13 +56,13 @@ rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 %{_datadir}/zsh/site-functions/_nvme
 %dir %{_sysconfdir}/nvme
 %{_unitdir}/nvmefc-boot-connections.service
+%{_unitdir}/nvmf-autoconnect.service
 %{_unitdir}/nvmf-connect.target
 %{_unitdir}/nvmf-connect@.service
 %{_udevrulesdir}/70-nvmf-autoconnect.rules
 %{_udevrulesdir}/71-nvmf-iopolicy-netapp.rules
 # Do not install the dracut rule yet.  See rhbz 1742764
 # /usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
-
 
 %post
 if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
@@ -83,7 +78,14 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 	systemctl daemon-reload
 	udevadm control --reload-rules && udevadm trigger
 fi
+
 %changelog
+* Tue Jun 16 2020 Fedora Release Monitoring <release-monitoring@fedoraproject.org> - 1.12-1
+- Update to 1.12 (#1827581)
+
+* Sat Apr 25 2020 luto@kernel.org - 1.11.1-1
+- Update to 1.11
+
 * Thu Mar 19 2020 luto@kernel.org - 1.10.1-1
 - Update to 1.10.1
 
