@@ -3,7 +3,7 @@
 
 Name:           nvme-cli
 Version:        1.12
-Release:        3%{?dist}
+Release:        3%{?dist}.0.1
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
