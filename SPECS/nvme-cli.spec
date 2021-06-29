@@ -3,7 +3,7 @@
 
 Name:           nvme-cli
 Version:        1.12
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -12,6 +12,8 @@ URL:            https://github.com/linux-nvme/nvme-cli
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
 Patch0:         nvme-cli-makefile-dont-install-host-params-patch
+Patch1:         0001-Prevent-compiler-from-optimizing-mmio_read64-to-sing.patch
+Patch2:         0002-nvme-print-split-pmrmsc-into-pmrmscl-and-pmrmscu.patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -25,6 +27,8 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 #%%setup -qn %%{name}-%%{commit0}
 %setup -q
 %patch0 -p1
+%patch1 -p1
+%patch2 -p1
 
 
 %build
@@ -82,6 +86,9 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
+* Wed Jun 09 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.12-4
+- Fix for bz1970382
+
 * Wed Mar 24 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.12-3
 - Added the dependency to util-linux and exit with error code 0 from the post install script
 
