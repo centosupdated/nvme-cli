@@ -3,7 +3,7 @@
 
 Name:           nvme-cli
 Version:        1.14
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -16,6 +16,7 @@ Patch2:         0002-fabrics-skip-connect-if-transport-type-doesn-t-match.patch
 Patch3:         0003-nvme-ioctl-return-1-on-failure-from-nvme_get_nsid.patch
 Patch4:         0004-nvme-topology-scan-all-controllers-in-scan_subsystem.patch
 Patch5:         0005-nvme-topology-fix-controller-check-in-scan_subsystem.patch
+Patch6:         0006-nvme-print-fix-nvme-list-segfault-if-controller-is-u.patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -34,6 +35,7 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %patch3 -p1
 %patch4 -p1
 %patch5 -p1
+%patch6 -p1
 
 
 %build
@@ -91,6 +93,9 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
+* Mon Sep 13 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.14-3
+- Fix crash when executing nvme-list
+
 * Thu Jul 22 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.14-2
 - Merge various bugfixes
 
