@@ -2,18 +2,21 @@
 #%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.12
-Release:        4%{?dist}
+Version:        1.14
+Release:        3%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
 URL:            https://github.com/linux-nvme/nvme-cli
-#Source0:        https://github.com/linux-nvme/%%{name}/archive/%%{commit0}.tar.gz
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
 Patch0:         nvme-cli-makefile-dont-install-host-params-patch
-Patch1:         0001-Prevent-compiler-from-optimizing-mmio_read64-to-sing.patch
-Patch2:         0002-nvme-print-split-pmrmsc-into-pmrmscl-and-pmrmscu.patch
+Patch1:         0001-nvme-topology-no-error-message-when-openeing-of-cont.patch
+Patch2:         0002-fabrics-skip-connect-if-transport-type-doesn-t-match.patch
+Patch3:         0003-nvme-ioctl-return-1-on-failure-from-nvme_get_nsid.patch
+Patch4:         0004-nvme-topology-scan-all-controllers-in-scan_subsystem.patch
+Patch5:         0005-nvme-topology-fix-controller-check-in-scan_subsystem.patch
+Patch6:         0006-nvme-print-fix-nvme-list-segfault-if-controller-is-u.patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -29,6 +32,10 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
+%patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
 
 
 %build
@@ -86,11 +93,26 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
-* Wed Jun 09 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.12-4
-- Fix for bz1970382
+* Mon Sep 13 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.14-3
+- Fix crash when executing nvme-list
 
-* Wed Mar 24 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.12-3
-- Added the dependency to util-linux and exit with error code 0 from the post install script
+* Thu Jul 22 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.14-2
+- Merge various bugfixes
+
+* Wed Apr 28 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.14-1
+- Update to version v1.14
+
+* Tue Apr 20 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.13-4
+- Rebuild to mark bz1949462 as fixed
+
+* Fri Apr 16 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.13-3
+- KATO values fixes for various controllers
+
+* Wed Apr 14 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.13-2
+- Add dependency to util-linux and fix the post install script
+
+* Wed Apr 14 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.13-1
+- Update to 1.13
 
 * Tue Jun 16 2020 Fedora Release Monitoring <release-monitoring@fedoraproject.org> - 1.12-1
 - Update to 1.12 (#1827581)
