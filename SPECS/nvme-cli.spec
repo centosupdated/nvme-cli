@@ -2,8 +2,8 @@
 #%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.14
-Release:        3%{?dist}
+Version:        1.16
+Release:        2%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -11,7 +11,9 @@ URL:            https://github.com/linux-nvme/nvme-cli
 Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
 
 Patch0:         nvme-cli-makefile-dont-install-host-params-patch
-Patch1:         0001-default-flush-to-use-block-device-nsid.patch
+Patch1:         0001-fabrics-fix-nvme-connect-segfault-if-transport-type-.patch
+Patch2:         0002-fabrics-fix-a-buffer-overrun.patch
+Patch3:         0003-bash-Fix-nvme-completion.patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -26,6 +28,8 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %setup -q
 %patch0 -p1
 %patch1 -p1
+%patch2 -p1
+%patch3 -p1
 
 
 %build
@@ -83,6 +87,12 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
+* Mon Dec 13 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.16-2
+- Update to the latest version
+
+* Thu Dec 09 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.14-4
+- Fix handling of the ctrl_loss_tmo parameter
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com>
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
@@ -96,7 +106,7 @@ fi
 * Fri Apr 16 2021 Mohan Boddu <mboddu@redhat.com>
 - Rebuilt for RHEL 9 BETA on Apr 15th 2021. Related: rhbz#1947937
 
-* Fri Mar 19 2020 Maurizio Lombardi <mlombard@redhat.com> - 1.12-1
+* Fri Mar 19 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.12-1
 - Update to 1.13 and add postin scriptlet
 
 * Sat Apr 25 2020 luto@kernel.org - 1.11.1-1
