@@ -3,7 +3,7 @@
 
 Name:           nvme-cli
 Version:        1.16
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -14,6 +14,10 @@ Patch0:         nvme-cli-makefile-dont-install-host-params-patch
 Patch1:         0001-fabrics-fix-nvme-connect-segfault-if-transport-type-.patch
 Patch2:         0002-fabrics-fix-a-buffer-overrun.patch
 Patch3:         0003-bash-Fix-nvme-completion.patch
+Patch4:         0004-nvme-do-not-leak-an-open-file-handle.patch
+Patch5:         0005-nvme-topology-fix-memory-leaks-in-nvme_logical_block.patch
+Patch6:         0006-nvme-cli-nvmf-connect-.service-Remove-matching-from-.patch
+Patch7:         0007-nvme-cli-Make-connect-all-matching-be-case-insensiti.patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -30,6 +34,10 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
+%patch4 -p1
+%patch5 -p1
+%patch6 -p1
+%patch7 -p1
 
 
 %build
@@ -87,6 +95,9 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
+* Mon Feb 07 2022 Maurizio Lombardi <mlombard@redhat.com> - 1.16-3
+- Add a few bugfixes
+
 * Mon Dec 13 2021 Maurizio Lombardi <mlombard@redhat.com> - 1.16-2
 - Update to the latest version
 
