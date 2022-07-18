@@ -3,7 +3,7 @@
 
 Name:           nvme-cli
 Version:        1.16
-Release:        3%{?dist}
+Release:        5%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
@@ -18,6 +18,14 @@ Patch4:         0004-nvme-do-not-leak-an-open-file-handle.patch
 Patch5:         0005-nvme-topology-fix-memory-leaks-in-nvme_logical_block.patch
 Patch6:         0006-nvme-cli-nvmf-connect-.service-Remove-matching-from-.patch
 Patch7:         0007-nvme-cli-Make-connect-all-matching-be-case-insensiti.patch
+Patch8:         0008-nvme-cli-nvme-gen-hostnqn-use-partition-UUID-on-IBM-.patch
+Patch9:         0009-Add-new-events-support-in-PEL.patch
+Patch10:        0010-nvme-cli-Decode-Supported-Events-Bitmap-in-PEL-heade.patch
+Patch11:        0011-nvme-cli-Adds-event-number-in-persistent-event-entri.patch
+Patch12:        0012-nvme-cli-Adds-readable-firmware-level-in-persistent.patch
+Patch13:        0013-nvme-cli-Add-support-set-feature-event-in-PEL.patch
+Patch14:        0014-nvme-cli-Add-support-Telemetry-CRT-in-PEL.patch
+Patch15:        0015-fix-firmware-log-page-frs-variable-sign.patch
 
 BuildRequires:  libuuid-devel
 BuildRequires:  gcc
@@ -38,6 +46,14 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %patch5 -p1
 %patch6 -p1
 %patch7 -p1
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
 
 %build
 
@@ -94,6 +110,12 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
+* Fri Jul 15 2022 Maurizio Lombardi <mlombard@redhat.com> - 1.16-5
+- Fix a compiler warning
+
+* Tue Jul 12 2022 Maurizio Lombardi <mlombard@redhat.com> - 1.16-4
+- Merge fixes for PowerPC
+
 * Fri Jan 07 2022 Maurizio Lombardi <mlombard@redhat.com> - 1.16-3
 - Merge a few bugfixes
 
