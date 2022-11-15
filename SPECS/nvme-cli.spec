@@ -2,26 +2,30 @@
 #%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        1.16
-Release:        3%{?dist}
+Version:        2.0
+Release:        4%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
 URL:            https://github.com/linux-nvme/nvme-cli
-Source0:        https://github.com/linux-nvme/%{name}/archive/v%{version}.tar.gz
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-Patch0:         nvme-cli-makefile-dont-install-host-params-patch
-Patch1:         0001-fabrics-fix-nvme-connect-segfault-if-transport-type-.patch
-Patch2:         0002-fabrics-fix-a-buffer-overrun.patch
-Patch3:         0003-bash-Fix-nvme-completion.patch
-Patch4:         0004-nvme-do-not-leak-an-open-file-handle.patch
-Patch5:         0005-nvme-topology-fix-memory-leaks-in-nvme_logical_block.patch
-Patch6:         0006-nvme-cli-nvmf-connect-.service-Remove-matching-from-.patch
-Patch7:         0007-nvme-cli-Make-connect-all-matching-be-case-insensiti.patch
+#Patch0:         nvme-cli-makefile-dont-install-host-params-patch
+Patch0:         0001-nvme-Return-status-error-code-for-effects-log-comman.patch
+Patch1:         0002-completions-Collapse-declaration-and-attribute-assig.patch
+Patch2:         0003-bash-nvme-completion.sh-fixed-error-when-sourced-twi.patch
+Patch3:         0004-bash-nvme-completion.sh-fixed-typo-with-seagate-plug.patch
 
+BuildRequires:  meson >= 0.47.0
+BuildRequires:  gcc gcc-c++
 BuildRequires:  libuuid-devel
-BuildRequires:  gcc
 BuildRequires:  systemd-devel
+BuildRequires:  zlib-devel
+BuildRequires:  libnvme-devel >= 1.0
+BuildRequires:  json-c-devel >= 0.14
+BuildRequires:  asciidoc
+BuildRequires:  xmlto
+
 Requires:       util-linux
 
 %description
@@ -30,27 +34,18 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %prep
 #%%setup -qn %%{name}-%%{commit0}
 %setup -q
+
 %patch0 -p1
 %patch1 -p1
 %patch2 -p1
 %patch3 -p1
-%patch4 -p1
-%patch5 -p1
-%patch6 -p1
-%patch7 -p1
-
 
 %build
-
-# CFLAGS on the command line breaks the build.  It works okay as an
-# environment variable, though.  See:
-# https://github.com/linux-nvme/nvme-cli/pull/480
-CFLAGS="%{optflags}" make PREFIX=/usr LDFLAGS="%{__global_ldflags}" %{?_smp_mflags}
-
+%meson -Dudevrulesdir=%{_udevrulesdir} -Dsystemddir=%{_unitdir} -Ddocs=all -Ddocs-build=true -Dhtmldir=%{_pkgdocdir}
+%meson_build
 
 %install
-%make_install PREFIX=/usr UDEVDIR="%{_udevrulesdir}/.." SYSTEMDDIR="%{_unitdir}/.."
-mkdir -p %{buildroot}%{_sysconfdir}/nvme
+%meson_install
 
 # hostid and hostnqn are supposed to be unique per machine.  We obviously
 # can't package them.
@@ -60,15 +55,20 @@ mkdir -p %{buildroot}%{_sysconfdir}/nvme
 # Do not install the dracut rule yet.  See rhbz 1742764
 rm -f %{buildroot}/usr/lib/dracut/dracut.conf.d/70-nvmf-autoconnect.conf
 
+# Move html docs into the right place
+mv %{buildroot}%{_pkgdocdir}/nvme %{buildroot}%{_pkgdocdir}/html
+rm -rf %{buildroot}%{_pkgdocdir}/nvme
 
 %files
 %license LICENSE
 %doc README.md
+%doc %{_pkgdocdir}
 %{_sbindir}/nvme
 %{_mandir}/man1/nvme*.gz
 %{_datadir}/bash-completion/completions/nvme
 %{_datadir}/zsh/site-functions/_nvme
 %dir %{_sysconfdir}/nvme
+%{_sysconfdir}/nvme/discovery.conf
 %{_unitdir}/nvmefc-boot-connections.service
 %{_unitdir}/nvmf-autoconnect.service
 %{_unitdir}/nvmf-connect.target
@@ -95,6 +95,18 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
 fi
 
 %changelog
+* Fri Aug 29 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.0-4
+- Fix BZ2104945
+
+* Fri Jul 15 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.0-3
+- Fix BZ2105742
+
+* Thu Jun 16 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.0-2
+- Fix the gating tests
+
+* Wed Apr 27 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.0-1
+- Upgrade to version 2.0
+
 * Mon Feb 07 2022 Maurizio Lombardi <mlombard@redhat.com> - 1.16-3
 - Add a few bugfixes
 
