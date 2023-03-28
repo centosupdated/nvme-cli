@@ -2,23 +2,21 @@
 #%%global shortcommit0 %%(c=%%{commit0}; echo ${c:0:7})
 
 Name:           nvme-cli
-Version:        2.0
-Release:        3%{?dist}
+Version:        2.2.1
+Release:        2%{?dist}
 Summary:        NVMe management command line interface
 
 License:        GPLv2+
 URL:            https://github.com/linux-nvme/nvme-cli
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-#Patch0:         nvme-cli-makefile-dont-install-host-params-patch
-Patch0:         0001-nvme-Return-status-error-code-for-effects-log-comman.patch
-
-BuildRequires:  meson >= 0.47.0
+BuildRequires:  meson >= 0.48.0
 BuildRequires:  gcc gcc-c++
 BuildRequires:  libuuid-devel
 BuildRequires:  systemd-devel
+BuildRequires:  systemd-rpm-macros
 BuildRequires:  zlib-devel
-BuildRequires:  libnvme-devel >= 1.0
+BuildRequires:  libnvme-devel >= 1.2
 BuildRequires:  json-c-devel >= 0.14
 BuildRequires:  asciidoc
 BuildRequires:  xmlto
@@ -31,9 +29,6 @@ nvme-cli provides NVM-Express user space tooling for Linux.
 %prep
 #%%setup -qn %%{name}-%%{commit0}
 %setup -q
-
-%patch0 -p1
-
 
 %build
 %meson -Dudevrulesdir=%{_udevrulesdir} -Dsystemddir=%{_unitdir} -Ddocs=all -Ddocs-build=true -Dhtmldir=%{_pkgdocdir}
@@ -83,13 +78,24 @@ if [ $1 -eq 1 ] || [ $1 -eq 2 ]; then
         fi
 
 	# apply udev and systemd changes that we did
-	systemctl enable nvmefc-boot-connections
+	if [ $1 -eq 1 ]; then
+		systemctl enable nvmefc-boot-connections
+	fi
 	systemctl daemon-reload
 	udevadm control --reload-rules && udevadm trigger
 	exit 0
 fi
 
 %changelog
+* Thu Nov 10 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.1.2-2
+- Do not re-enable nvmefc-boot-connections when the package gets updated
+
+* Mon Sep 26 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.1.2-1
+- Update to version v2.1.2
+
+* Fri Aug 29 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.0-4
+- Fix BZ2104945
+
 * Fri Jul 15 2022 Maurizio Lombardi <mlombard@redhat.com> - 2.0-3
 - Fix BZ2105742
 
